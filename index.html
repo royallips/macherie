@@ -1027,6 +1027,7 @@ let calUndoStack = [];                       // [JSON string of state.records] �
 let calSelMode = false, calSelCells = new Set(), calSelApply = false, calSelViaButton = false;
 let calDragSel = false, calDragMoved = false, calDragAnchor = null;
 let pickOverlay = null;
+let roomsListYm = null;                      // リスピラ一覧を最後に描いた月（月が変わったら1日から表示する）
 let roomsListScrollTarget = null;            // リスピラ一覧で次回スクロールする対象日（チップからのジャンプ用）
 
 /* ===== 2. 永続化と正規化 ============================================ */
@@ -2510,7 +2511,9 @@ function renderRoomsList() {
   if (needSave) save();
 
   const prevScroller = $("view-roomslist").querySelector(".lf-scroll");
-  const savedScrollLeft = prevScroller ? prevScroller.scrollLeft : -1;
+  const monthChanged = roomsListYm !== null && roomsListYm !== ym(cur);
+  const savedScrollLeft = prevScroller && !monthChanged ? prevScroller.scrollLeft : -1;
+  roomsListYm = ym(cur);
 
   $("view-roomslist").innerHTML =
     `<div class="panel">
@@ -2526,6 +2529,12 @@ function renderRoomsList() {
         card.classList.add("flash");
         setTimeout(() => card.classList.remove("flash"), 1200);
       }
+    } else if (monthChanged && todayD > 0) {
+      // 当月に切り替えたら今日から
+      const card = $("view-roomslist").querySelector(`.lf-day[data-day="${todayD}"]`);
+      scroller.scrollLeft = card ? Math.max(0, card.offsetLeft - 12) : 0;
+    } else if (monthChanged) {
+      scroller.scrollLeft = 0;   // 当月以外に切り替えたら1日から
     } else if (savedScrollLeft > 0) {
       scroller.scrollLeft = savedScrollLeft;
     } else if (todayD > 0) {
